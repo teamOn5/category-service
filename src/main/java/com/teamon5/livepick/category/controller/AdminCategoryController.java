@@ -3,10 +3,11 @@ package com.teamon5.livepick.category.controller;
 import com.msa.common.core.error.ErrorCodeValidator;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
-import com.teamon5.livepick.category.dto.request.CategoryActiveRequest;
 import com.teamon5.livepick.category.dto.request.CategoryCreateRequest;
+import com.teamon5.livepick.category.dto.request.CategoryStatusRequest;
 import com.teamon5.livepick.category.dto.request.CategoryUpdateRequest;
 import com.teamon5.livepick.category.dto.response.CategoryResponse;
+import com.teamon5.livepick.category.entity.CategoryStatus;
 import com.teamon5.livepick.category.error.CategoryErrorCode;
 import com.teamon5.livepick.category.service.CategoryService;
 import jakarta.validation.Valid;
@@ -45,35 +46,35 @@ public class AdminCategoryController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<CategoryResponse>>> findAll(
-            @RequestParam(required = false) Boolean active
+            @RequestParam(required = false) CategoryStatus status
     ) {
-        return ApiResponses.ok(categoryService.findAll(active));
+        return ApiResponses.ok(categoryService.findAll(status));
     }
 
-    @GetMapping("/{categoryId}")
-    public ResponseEntity<ApiResponse<CategoryResponse>> findById(@PathVariable String categoryId) {
-        return ApiResponses.ok(categoryService.findById(categoryId));
+    @GetMapping("/{categoryUuid}")
+    public ResponseEntity<ApiResponse<CategoryResponse>> findByUuid(@PathVariable String categoryUuid) {
+        return ApiResponses.ok(categoryService.findByUuid(categoryUuid));
     }
 
-    @PutMapping("/{categoryId}")
+    @PutMapping("/{categoryUuid}")
     public ResponseEntity<ApiResponse<CategoryResponse>> update(
-            @PathVariable String categoryId,
+            @PathVariable String categoryUuid,
             @Valid @RequestBody CategoryUpdateRequest request
     ) {
-        return ApiResponses.ok(categoryService.update(categoryId, request));
+        return ApiResponses.ok(categoryService.update(categoryUuid, request));
     }
 
-    @PatchMapping("/{categoryId}/active")
-    public ResponseEntity<ApiResponse<CategoryResponse>> changeActive(
-            @PathVariable String categoryId,
-            @Valid @RequestBody CategoryActiveRequest request
+    @PatchMapping("/{categoryUuid}/status")
+    public ResponseEntity<ApiResponse<CategoryResponse>> changeStatus(
+            @PathVariable String categoryUuid,
+            @Valid @RequestBody CategoryStatusRequest request
     ) {
-        return ApiResponses.ok(categoryService.changeActive(categoryId, request));
+        return ApiResponses.ok(categoryService.changeStatus(categoryUuid, request));
     }
 
-    @DeleteMapping("/{categoryId}")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String categoryId) {
-        categoryService.delete(categoryId);
+    @DeleteMapping("/{categoryUuid}")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String categoryUuid) {
+        categoryService.delete(categoryUuid);
         return ApiResponses.ok();
     }
 }

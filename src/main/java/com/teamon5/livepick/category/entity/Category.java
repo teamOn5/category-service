@@ -3,99 +3,95 @@ package com.teamon5.livepick.category.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.domain.Persistable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "product_category")
+@Table(name = "category")
 @EntityListeners(AuditingEntityListener.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Category implements Persistable<String> {
+public class Category {
 
-    private static final int ROOT_LEVEL = 1;
+    private static final int ROOT_DEPTH = 1;
 
     @Id
-    @Column(name = "category_id", nullable = false, updatable = false, length = 36)
-    private String categoryId;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "category_id", nullable = false, updatable = false)
+    private Long categoryId;
 
-    // 1단계 구조라 항상 null, 단계 확장 시 사용
-    @Column(name = "parent_category_id", length = 36)
-    private String parentCategoryId;
+    @Column(name = "category_uuid", nullable = false, updatable = false, length = 36, unique = true)
+    private String categoryUuid;
 
-    @Column(name = "category_name", nullable = false, length = 100, unique = true)
+    @Column(name = "parent_category_id")
+    private Long parentCategoryId;
+
+    @Column(name = "category_name", nullable = false, length = 50)
     private String categoryName;
 
-    @Column(name = "category_description", length = 500)
-    private String categoryDescription;
+    @Column(name = "depth", nullable = false)
+    private int depth;
 
-    @Column(name = "category_level", nullable = false)
-    private int categoryLevel;
+    @Column(name = "display_order", nullable = false)
+    private int displayOrder;
 
-    @Column(name = "sort_order", nullable = false)
-    private int sortOrder;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private CategoryStatus status;
 
-    // MySQL TINYINT(1)과 맞추기 위해 지정 (기본 매핑은 BIT)
-    @JdbcTypeCode(SqlTypes.TINYINT)
-    @Column(name = "is_active", nullable = false)
-    private boolean active;
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATETIME(6)")
     private LocalDateTime createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at", nullable = false, columnDefinition = "DATETIME(6)")
     private LocalDateTime updatedAt;
 
-    private Category(String categoryName, String categoryDescription, int sortOrder) {
-        this.categoryId = UUID.randomUUID().toString();
+    private Category(String categoryUuid, String categoryName, int displayOrder) {
+        this.categoryUuid = categoryUuid;
         this.parentCategoryId = null;
         this.categoryName = categoryName;
-        this.categoryDescription = categoryDescription;
-        this.categoryLevel = ROOT_LEVEL;
-        this.sortOrder = sortOrder;
-        this.active = true;
+        this.depth = ROOT_DEPTH;
+        this.displayOrder = displayOrder;
+        this.status = CategoryStatus.ACTIVE;
     }
 
-    public static Category create(String categoryName, String categoryDescription, int sortOrder) {
-        return new Category(categoryName, categoryDescription, sortOrder);
+    public static Category create(String categoryName, int displayOrder) {
+        return new Category(UUID.randomUUID().toString(), categoryName, displayOrder);
     }
 
-    public void update(String categoryName, String categoryDescription, int sortOrder) {
+    public static Category create(String categoryUuid, String categoryName, int displayOrder) {
+        return new Category(categoryUuid, categoryName, displayOrder);
+    }
+
+    public void update(String categoryName, int displayOrder) {
         this.categoryName = categoryName;
-        this.categoryDescription = categoryDescription;
-        this.sortOrder = sortOrder;
+        this.displayOrder = displayOrder;
     }
 
-    public void activate() {
-        this.active = true;
+    public void changeStatus(CategoryStatus status) {
+        this.status = status;
     }
 
-    public void deactivate() {
-        this.active = false;
-    }
-
-    @Override
-    public String getId() {
-        return categoryId;
-    }
-
-    // ID를 직접 생성하므로, 저장 전(createdAt 없음)이면 새 엔티티로 판단해 merge 대신 persist 하도록 함
-    @Override
-    public boolean isNew() {
-        return createdAt == null;
+    public boolean isActive() {
+        return status == CategoryStatus.ACTIVE;
     }
 }

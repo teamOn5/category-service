@@ -1,17 +1,17 @@
 package com.teamon5.livepick.category.repository;
 
 import com.teamon5.livepick.category.entity.Category;
+import com.teamon5.livepick.category.entity.CategoryStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
-public interface CategoryJpaRepository extends JpaRepository<Category, String> {
+public interface CategoryJpaRepository extends JpaRepository<Category, Long> {
 
-    List<Category> findAllByOrderBySortOrderAscCategoryNameAsc();
+    Optional<Category> findByCategoryUuid(String categoryUuid);
 
-    List<Category> findAllByActiveOrderBySortOrderAscCategoryNameAsc(boolean active);
+    List<Category> findAllByOrderByDisplayOrderAscCategoryNameAsc();
 
-    boolean existsByCategoryName(String categoryName);
-
-    boolean existsByCategoryNameAndCategoryIdNot(String categoryName, String categoryId);
+    List<Category> findAllByStatusOrderByDisplayOrderAscCategoryNameAsc(CategoryStatus status);
 }

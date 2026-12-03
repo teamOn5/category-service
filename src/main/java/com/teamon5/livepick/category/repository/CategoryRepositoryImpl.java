@@ -1,6 +1,7 @@
 package com.teamon5.livepick.category.repository;
 
 import com.teamon5.livepick.category.entity.Category;
+import com.teamon5.livepick.category.entity.CategoryStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -19,28 +20,18 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     }
 
     @Override
-    public Optional<Category> findById(String categoryId) {
-        return categoryJpaRepository.findById(categoryId);
+    public Optional<Category> findByCategoryUuid(String categoryUuid) {
+        return categoryJpaRepository.findByCategoryUuid(categoryUuid);
     }
 
     @Override
     public List<Category> findAll() {
-        return categoryJpaRepository.findAllByOrderBySortOrderAscCategoryNameAsc();
+        return categoryJpaRepository.findAllByOrderByDisplayOrderAscCategoryNameAsc();
     }
 
     @Override
-    public List<Category> findAllByActive(boolean active) {
-        return categoryJpaRepository.findAllByActiveOrderBySortOrderAscCategoryNameAsc(active);
-    }
-
-    @Override
-    public boolean existsByCategoryName(String categoryName) {
-        return categoryJpaRepository.existsByCategoryName(categoryName);
-    }
-
-    @Override
-    public boolean existsByCategoryNameAndCategoryIdNot(String categoryName, String categoryId) {
-        return categoryJpaRepository.existsByCategoryNameAndCategoryIdNot(categoryName, categoryId);
+    public List<Category> findAllByStatus(CategoryStatus status) {
+        return categoryJpaRepository.findAllByStatusOrderByDisplayOrderAscCategoryNameAsc(status);
     }
 
     @Override

@@ -18,7 +18,7 @@ shop-service의 프로젝트 구조를 기준으로 초기화했습니다. Redis
 
 ## 현재 범위
 
-Category Entity, Repository가 포함되어 있습니다. 관리자 API는 `/api/v1/admin/categories`에서 등록, 수정, 숨김, 삭제를 합니다. 유저 API는 `/api/v1/categories`에서 활성 카테고리만 조회합니다.
+소유 테이블은 `category`입니다. 관리자 API는 `/api/v1/admin/categories`에서 등록, 수정, 상태 변경, 삭제를 합니다. 유저 API는 `/api/v1/categories`에서 `ACTIVE` 카테고리만 조회합니다. 경로의 식별자는 `category_uuid`입니다.
 
 ## 실행 환경변수
 

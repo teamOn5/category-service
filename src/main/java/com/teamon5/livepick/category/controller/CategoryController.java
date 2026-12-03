@@ -25,8 +25,8 @@ public class CategoryController {
         return ApiResponses.ok(categoryService.findActive());
     }
 
-    @GetMapping("/{categoryId}")
-    public ResponseEntity<ApiResponse<CategoryResponse>> findActiveById(@PathVariable String categoryId) {
-        return ApiResponses.ok(categoryService.findActiveById(categoryId));
+    @GetMapping("/{categoryUuid}")
+    public ResponseEntity<ApiResponse<CategoryResponse>> findActiveByUuid(@PathVariable String categoryUuid) {
+        return ApiResponses.ok(categoryService.findActiveByUuid(categoryUuid));
     }
 }

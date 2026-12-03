@@ -1,17 +1,19 @@
 package com.teamon5.livepick.category.dto.response;
 
 import com.teamon5.livepick.category.entity.Category;
+import com.teamon5.livepick.category.entity.CategoryStatus;
 
 import java.time.LocalDateTime;
 
 public record CategoryResponse(
-        String categoryId,
-        String parentCategoryId,
+        Long categoryId,
+        String categoryUuid,
+        Long parentCategoryId,
         String categoryName,
-        String categoryDescription,
-        int categoryLevel,
-        int sortOrder,
-        boolean active,
+        int depth,
+        int displayOrder,
+        CategoryStatus status,
+        Long version,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -19,12 +21,13 @@ public record CategoryResponse(
     public static CategoryResponse from(Category category) {
         return new CategoryResponse(
                 category.getCategoryId(),
+                category.getCategoryUuid(),
                 category.getParentCategoryId(),
                 category.getCategoryName(),
-                category.getCategoryDescription(),
-                category.getCategoryLevel(),
-                category.getSortOrder(),
-                category.isActive(),
+                category.getDepth(),
+                category.getDisplayOrder(),
+                category.getStatus(),
+                category.getVersion(),
                 category.getCreatedAt(),
                 category.getUpdatedAt()
         );

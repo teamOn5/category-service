@@ -2,6 +2,7 @@ package com.teamon5.livepick.category.repository;
 
 import com.teamon5.livepick.category.config.JpaAuditingConfig;
 import com.teamon5.livepick.category.entity.Category;
+import com.teamon5.livepick.category.entity.CategoryStatus;
 import jakarta.persistence.EntityManager;
 import org.hibernate.SessionFactory;
 import org.hibernate.exception.ConstraintViolationException;
@@ -35,22 +36,22 @@ class CategoryRepositoryTest {
 
     @Test
     void 저장_후_조회하면_모든_컬럼과_등록_수정_시각이_채워진다() {
-        Category saved = categoryRepository.save(Category.create("패션", "의류", 2));
+        Category saved = categoryRepository.save(Category.create("패션", 2));
         entityManager.flush();
         entityManager.clear();
 
-        Category found = categoryRepository.findById(saved.getCategoryId()).orElseThrow();
+        Category found = categoryRepository.findByCategoryUuid(saved.getCategoryUuid()).orElseThrow();
 
-        assertThat(found.getCategoryId()).isEqualTo(saved.getCategoryId());
+        assertThat(found.getCategoryId()).isNotNull();
+        assertThat(found.getCategoryUuid()).isEqualTo(saved.getCategoryUuid());
         assertThat(found.getParentCategoryId()).isNull();
         assertThat(found.getCategoryName()).isEqualTo("패션");
-        assertThat(found.getCategoryDescription()).isEqualTo("의류");
-        assertThat(found.getCategoryLevel()).isEqualTo(1);
-        assertThat(found.getSortOrder()).isEqualTo(2);
-        assertThat(found.isActive()).isTrue();
+        assertThat(found.getDepth()).isEqualTo(1);
+        assertThat(found.getDisplayOrder()).isEqualTo(2);
+        assertThat(found.getStatus()).isEqualTo(CategoryStatus.ACTIVE);
+        assertThat(found.getVersion()).isNotNull();
         assertThat(found.getCreatedAt()).isNotNull();
         assertThat(found.getUpdatedAt()).isNotNull();
-        assertThat(found.isNew()).isFalse();
     }
 
     @Test
@@ -61,7 +62,7 @@ class CategoryRepositoryTest {
         statistics.setStatisticsEnabled(true);
         statistics.clear();
 
-        categoryRepository.save(Category.create("디지털", null, 0));
+        categoryRepository.save(Category.create("디지털", 0));
         entityManager.flush();
 
         assertThat(statistics.getEntityInsertCount()).isEqualTo(1);
@@ -70,12 +71,13 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    void 같은_이름을_두_번_저장하면_unique_제약을_위반한다() {
-        categoryRepository.save(Category.create("패션", null, 0));
+    void 같은_uuid를_두_번_저장하면_unique_제약을_위반한다() {
+        String categoryUuid = "22222222-2222-2222-2222-222222222222";
+        categoryRepository.save(Category.create(categoryUuid, "패션", 0));
         entityManager.flush();
 
         assertThatThrownBy(() -> {
-            categoryRepository.save(Category.create("패션", "중복", 1));
+            categoryRepository.save(Category.create(categoryUuid, "뷰티", 1));
             entityManager.flush();
         }).satisfies(thrown -> {
             Throwable current = thrown;
@@ -93,22 +95,10 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    void 이름_중복_확인은_자기_자신을_제외한다() {
-        Category first = categoryRepository.save(Category.create("패션", null, 0));
-        Category second = categoryRepository.save(Category.create("뷰티", null, 1));
-        entityManager.flush();
-
-        assertThat(categoryRepository.existsByCategoryNameAndCategoryIdNot("패션", first.getCategoryId()))
-                .isFalse();
-        assertThat(categoryRepository.existsByCategoryNameAndCategoryIdNot("패션", second.getCategoryId()))
-                .isTrue();
-    }
-
-    @Test
-    void 목록은_정렬순서_다음_이름_오름차순이다() {
-        categoryRepository.save(Category.create("식품", null, 2));
-        categoryRepository.save(Category.create("뷰티", null, 1));
-        categoryRepository.save(Category.create("패션", null, 1));
+    void 목록은_노출순서_다음_이름_오름차순이다() {
+        categoryRepository.save(Category.create("식품", 2));
+        categoryRepository.save(Category.create("뷰티", 1));
+        categoryRepository.save(Category.create("패션", 1));
         entityManager.flush();
         entityManager.clear();
 
@@ -120,16 +110,16 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    void 활성_여부_조회도_같은_정렬을_따른다() {
-        Category hidden = Category.create("디지털", null, 0);
-        hidden.deactivate();
+    void 상태_조회도_같은_정렬을_따른다() {
+        Category hidden = Category.create("디지털", 0);
+        hidden.changeStatus(CategoryStatus.INACTIVE);
         categoryRepository.save(hidden);
-        categoryRepository.save(Category.create("식품", null, 2));
-        categoryRepository.save(Category.create("패션", null, 1));
+        categoryRepository.save(Category.create("식품", 2));
+        categoryRepository.save(Category.create("패션", 1));
         entityManager.flush();
         entityManager.clear();
 
-        List<String> activeNames = categoryRepository.findAllByActive(true).stream()
+        List<String> activeNames = categoryRepository.findAllByStatus(CategoryStatus.ACTIVE).stream()
                 .map(Category::getCategoryName)
                 .toList();
 
@@ -137,12 +127,12 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    void 생성된_컬럼이_product_category_DDL과_대응한다() {
+    void 생성된_컬럼이_category_DDL과_대응한다() {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, COLUMN_DEFAULT
+                SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE
                 FROM INFORMATION_SCHEMA.COLUMNS
-                WHERE TABLE_NAME = 'PRODUCT_CATEGORY'
+                WHERE TABLE_NAME = 'CATEGORY'
                 ORDER BY ORDINAL_POSITION
                 """).getResultList();
 
@@ -151,28 +141,30 @@ class CategoryRepositoryTest {
 
         assertThat(columns.keySet()).containsExactlyInAnyOrder(
                 "CATEGORY_ID",
+                "CATEGORY_UUID",
                 "PARENT_CATEGORY_ID",
                 "CATEGORY_NAME",
-                "CATEGORY_DESCRIPTION",
-                "CATEGORY_LEVEL",
-                "SORT_ORDER",
-                "IS_ACTIVE",
+                "DEPTH",
+                "DISPLAY_ORDER",
+                "STATUS",
+                "VERSION",
                 "CREATED_AT",
                 "UPDATED_AT"
         );
         assertThat(nullable(columns, "CATEGORY_ID")).isEqualTo("NO");
+        assertThat(nullable(columns, "CATEGORY_UUID")).isEqualTo("NO");
         assertThat(nullable(columns, "PARENT_CATEGORY_ID")).isEqualTo("YES");
         assertThat(nullable(columns, "CATEGORY_NAME")).isEqualTo("NO");
-        assertThat(nullable(columns, "CATEGORY_DESCRIPTION")).isEqualTo("YES");
-        assertThat(length(columns, "CATEGORY_ID")).isEqualTo(36);
-        assertThat(length(columns, "CATEGORY_NAME")).isEqualTo(100);
-        assertThat(length(columns, "CATEGORY_DESCRIPTION")).isEqualTo(500);
-        assertThat(defaultValue(columns, "CATEGORY_LEVEL")).isNull();
-        assertThat(defaultValue(columns, "IS_ACTIVE")).isNull();
-        assertThat(dataType(columns, "CATEGORY_ID")).isIn("CHARACTER VARYING", "VARCHAR", "CHAR");
-        assertThat(dataType(columns, "IS_ACTIVE")).isIn("TINYINT", "BOOLEAN", "SMALLINT");
+        assertThat(nullable(columns, "DEPTH")).isEqualTo("NO");
+        assertThat(nullable(columns, "STATUS")).isEqualTo("NO");
+        assertThat(length(columns, "CATEGORY_UUID")).isEqualTo(36);
+        assertThat(length(columns, "CATEGORY_NAME")).isEqualTo(50);
+        assertThat(length(columns, "STATUS")).isEqualTo(20);
+        assertThat(dataType(columns, "CATEGORY_ID")).isIn("BIGINT", "BIGINT UNSIGNED");
+        assertThat(dataType(columns, "CATEGORY_UUID")).isIn("CHARACTER VARYING", "VARCHAR", "CHAR");
+        assertThat(dataType(columns, "DEPTH")).isIn("INTEGER", "INT");
+        assertThat(dataType(columns, "VERSION")).isIn("BIGINT", "BIGINT UNSIGNED");
         assertThat(dataType(columns, "CREATED_AT")).matches(".*(TIMESTAMP|DATETIME).*");
-        assertThat(dataType(columns, "CATEGORY_LEVEL")).isIn("INTEGER", "INT");
     }
 
     private String dataType(Map<String, Object[]> columns, String name) {
@@ -186,9 +178,5 @@ class CategoryRepositoryTest {
     private Integer length(Map<String, Object[]> columns, String name) {
         Number length = (Number) columns.get(name)[2];
         return length == null ? null : length.intValue();
-    }
-
-    private Object defaultValue(Map<String, Object[]> columns, String name) {
-        return columns.get(name)[4];
     }
 }

@@ -72,16 +72,17 @@
 | MySQL (JPA) | CATEGORY 서비스의 영속 데이터 |
 
 - CATEGORY 서비스의 기본 저장소는 MySQL이다.
-- Entity와 Repository는 확정된 DB 명세를 기준으로 작성한다.
+- Entity와 Repository는 `category` 테이블을 기준으로 작성한다.
 - DB 명세에 없는 테이블, 컬럼, 관계를 임의로 추가하거나 변경하지 않는다.
 - 다른 서비스가 소유한 데이터는 해당 서비스의 API를 통해 필요한 정보만 조회한다.
 - Redis, MongoDB, Kafka는 사용하지 않는다.
 
 ## 서비스 범위
 
-- CATEGORY 서비스는 상품 카테고리 관리만 구현한다.
-- 확정된 DB 명세와 API 명세를 기준으로 개발한다.
+- CATEGORY 서비스는 `category` 테이블만 소유한다.
 - `shop_category`는 Shop Service 소유이므로 변경하지 않는다.
-- 카테고리 계층은 1단계만 사용한다. `parent_category_id`는 항상 null이고 `category_level`은 항상 1이다.
+- 등록 시에는 최상위만 만든다. `parent_category_id`는 null이고 `depth`는 1이다.
+- 노출 상태는 `status`다. 유저 조회는 `ACTIVE`만 반환하고, 숨김은 `INACTIVE`다.
+- `category_id`는 내부 BIGINT이고, API 경로의 식별자는 `category_uuid`다.
 - 주문, 결제, 배송, 정산, 통계 기능은 구현하지 않는다.
 - 담당 범위가 불명확한 기능은 임의로 구현하지 않고 개발자에게 확인한다.

@@ -5,8 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CategoryUpdateRequest(
-        @NotBlank @Size(max = 100) String categoryName,
-        @Size(max = 500) String categoryDescription,
-        @NotNull Integer sortOrder
+        @NotBlank @Size(max = 50) String categoryName,
+        @NotNull Integer displayOrder
 ) {
 }
