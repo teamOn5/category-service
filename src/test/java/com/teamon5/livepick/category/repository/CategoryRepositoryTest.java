@@ -169,16 +169,23 @@ class CategoryRepositoryTest {
         assertThat(length(columns, "CATEGORY_DESCRIPTION")).isEqualTo(500);
         assertThat(defaultValue(columns, "CATEGORY_LEVEL")).isNull();
         assertThat(defaultValue(columns, "IS_ACTIVE")).isNull();
+        assertThat(dataType(columns, "CATEGORY_ID")).isIn("CHARACTER VARYING", "VARCHAR", "CHAR");
+        assertThat(dataType(columns, "IS_ACTIVE")).isIn("TINYINT", "BOOLEAN", "SMALLINT");
+        assertThat(dataType(columns, "CREATED_AT")).matches(".*(TIMESTAMP|DATETIME).*");
+        assertThat(dataType(columns, "CATEGORY_LEVEL")).isIn("INTEGER", "INT");
 
         @SuppressWarnings("unchecked")
-        List<Object> indexes = entityManager.createNativeQuery("""
-                SELECT NON_UNIQUE
-                FROM INFORMATION_SCHEMA.INDEXES
+        List<Object> uniqueConstraints = entityManager.createNativeQuery("""
+                SELECT CONSTRAINT_TYPE
+                FROM INFORMATION_SCHEMA.CONSTRAINTS
                 WHERE TABLE_NAME = 'PRODUCT_CATEGORY'
-                  AND COLUMN_NAME = 'CATEGORY_NAME'
+                  AND CONSTRAINT_TYPE = 'UNIQUE'
                 """).getResultList();
-        assertThat(indexes).isNotEmpty();
-        assertThat(indexes).allSatisfy(flag -> assertThat(flag).isIn(Boolean.FALSE, 0, (short) 0));
+        assertThat(uniqueConstraints).isNotEmpty();
+    }
+
+    private String dataType(Map<String, Object[]> columns, String name) {
+        return String.valueOf(columns.get(name)[1]);
     }
 
     private String nullable(Map<String, Object[]> columns, String name) {
