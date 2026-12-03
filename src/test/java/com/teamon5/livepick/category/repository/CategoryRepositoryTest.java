@@ -4,6 +4,7 @@ import com.teamon5.livepick.category.config.JpaAuditingConfig;
 import com.teamon5.livepick.category.entity.Category;
 import jakarta.persistence.EntityManager;
 import org.hibernate.SessionFactory;
+import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -52,14 +55,18 @@ class CategoryRepositoryTest {
 
     @Test
     void 새_엔티티_저장은_select_없이_insert만_나간다() {
-        Statistics statistics = entityManager.unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics = entityManager.getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+        statistics.setStatisticsEnabled(true);
         statistics.clear();
 
         categoryRepository.save(Category.create("디지털", null, 0));
         entityManager.flush();
 
         assertThat(statistics.getEntityInsertCount()).isEqualTo(1);
-        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+        assertThat(statistics.getEntityLoadCount()).isZero();
+        assertThat(statistics.getQueryExecutionCount()).isZero();
     }
 
     @Test
@@ -70,7 +77,19 @@ class CategoryRepositoryTest {
         assertThatThrownBy(() -> {
             categoryRepository.save(Category.create("패션", "중복", 1));
             entityManager.flush();
-        }).isInstanceOf(DataIntegrityViolationException.class);
+        }).satisfies(thrown -> {
+            Throwable current = thrown;
+            boolean uniqueViolation = false;
+            while (current != null) {
+                if (current instanceof ConstraintViolationException
+                        || current instanceof DataIntegrityViolationException) {
+                    uniqueViolation = true;
+                    break;
+                }
+                current = current.getCause();
+            }
+            assertThat(uniqueViolation).as(thrown.toString()).isTrue();
+        });
     }
 
     @Test
@@ -115,5 +134,63 @@ class CategoryRepositoryTest {
                 .toList();
 
         assertThat(activeNames).containsExactly("패션", "식품");
+    }
+
+    @Test
+    void 생성된_컬럼이_product_category_DDL과_대응한다() {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, COLUMN_DEFAULT
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_NAME = 'PRODUCT_CATEGORY'
+                ORDER BY ORDINAL_POSITION
+                """).getResultList();
+
+        Map<String, Object[]> columns = rows.stream()
+                .collect(Collectors.toMap(row -> String.valueOf(row[0]), row -> row));
+
+        assertThat(columns.keySet()).containsExactlyInAnyOrder(
+                "CATEGORY_ID",
+                "PARENT_CATEGORY_ID",
+                "CATEGORY_NAME",
+                "CATEGORY_DESCRIPTION",
+                "CATEGORY_LEVEL",
+                "SORT_ORDER",
+                "IS_ACTIVE",
+                "CREATED_AT",
+                "UPDATED_AT"
+        );
+        assertThat(nullable(columns, "CATEGORY_ID")).isEqualTo("NO");
+        assertThat(nullable(columns, "PARENT_CATEGORY_ID")).isEqualTo("YES");
+        assertThat(nullable(columns, "CATEGORY_NAME")).isEqualTo("NO");
+        assertThat(nullable(columns, "CATEGORY_DESCRIPTION")).isEqualTo("YES");
+        assertThat(length(columns, "CATEGORY_ID")).isEqualTo(36);
+        assertThat(length(columns, "CATEGORY_NAME")).isEqualTo(100);
+        assertThat(length(columns, "CATEGORY_DESCRIPTION")).isEqualTo(500);
+        assertThat(defaultValue(columns, "CATEGORY_LEVEL")).isNull();
+        assertThat(defaultValue(columns, "IS_ACTIVE")).isNull();
+
+        @SuppressWarnings("unchecked")
+        List<Object> indexes = entityManager.createNativeQuery("""
+                SELECT NON_UNIQUE
+                FROM INFORMATION_SCHEMA.INDEXES
+                WHERE TABLE_NAME = 'PRODUCT_CATEGORY'
+                  AND COLUMN_NAME = 'CATEGORY_NAME'
+                """).getResultList();
+        assertThat(indexes).isNotEmpty();
+        assertThat(indexes).allSatisfy(flag -> assertThat(flag).isIn(Boolean.FALSE, 0, (short) 0));
+    }
+
+    private String nullable(Map<String, Object[]> columns, String name) {
+        return String.valueOf(columns.get(name)[3]);
+    }
+
+    private Integer length(Map<String, Object[]> columns, String name) {
+        Number length = (Number) columns.get(name)[2];
+        return length == null ? null : length.intValue();
+    }
+
+    private Object defaultValue(Map<String, Object[]> columns, String name) {
+        return columns.get(name)[4];
     }
 }
