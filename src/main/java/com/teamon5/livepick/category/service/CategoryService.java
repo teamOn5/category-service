@@ -50,6 +50,23 @@ public class CategoryService {
         return CategoryResponse.from(getCategory(categoryId));
     }
 
+    public List<CategoryResponse> findActive() {
+        return categoryRepository.findAllByActive(true).stream()
+                .map(CategoryResponse::from)
+                .toList();
+    }
+
+    public CategoryResponse findActiveById(String categoryId) {
+        Category category = getCategory(categoryId);
+        if (!category.isActive()) {
+            throw new BusinessException(
+                    CategoryErrorCode.CATEGORY_NOT_FOUND,
+                    "categoryId=" + categoryId
+            );
+        }
+        return CategoryResponse.from(category);
+    }
+
     @Transactional
     public CategoryResponse update(String categoryId, CategoryUpdateRequest request) {
         if (categoryRepository.existsByCategoryNameAndCategoryIdNot(request.categoryName(), categoryId)) {

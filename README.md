@@ -18,7 +18,7 @@ shop-service의 프로젝트 구조를 기준으로 초기화했습니다. Redis
 
 ## 현재 범위
 
-프로젝트 초기 설정만 포함되어 있습니다. Category Entity, Repository, CRUD API는 다음 작업입니다.
+Category Entity, Repository가 포함되어 있습니다. 관리자 API는 `/api/v1/admin/categories`에서 등록, 수정, 숨김, 삭제를 합니다. 유저 API는 `/api/v1/categories`에서 활성 카테고리만 조회합니다.
 
 ## 실행 환경변수
 

@@ -15,7 +15,8 @@
 
 | 구분 | 경로 | Controller 예시 |
 |---|---|---|
-| CATEGORY API | `/api/v1/categories/**` | `CategoryController` |
+| 관리자 API | `/api/v1/admin/categories/**` | `AdminCategoryController` |
+| 유저 API | `/api/v1/categories/**` | `CategoryController` |
 | 내부 API | `/internal/v1/categories/**` | `InternalCategoryController` |
 
 - CATEGORY API는 CATEGORY 서비스에서 담당하는 카테고리 관리 기능을 제공한다.
