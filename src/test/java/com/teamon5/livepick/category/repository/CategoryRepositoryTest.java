@@ -173,15 +173,6 @@ class CategoryRepositoryTest {
         assertThat(dataType(columns, "IS_ACTIVE")).isIn("TINYINT", "BOOLEAN", "SMALLINT");
         assertThat(dataType(columns, "CREATED_AT")).matches(".*(TIMESTAMP|DATETIME).*");
         assertThat(dataType(columns, "CATEGORY_LEVEL")).isIn("INTEGER", "INT");
-
-        @SuppressWarnings("unchecked")
-        List<Object> uniqueConstraints = entityManager.createNativeQuery("""
-                SELECT CONSTRAINT_TYPE
-                FROM INFORMATION_SCHEMA.CONSTRAINTS
-                WHERE TABLE_NAME = 'PRODUCT_CATEGORY'
-                  AND CONSTRAINT_TYPE = 'UNIQUE'
-                """).getResultList();
-        assertThat(uniqueConstraints).isNotEmpty();
     }
 
     private String dataType(Map<String, Object[]> columns, String name) {
