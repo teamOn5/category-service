@@ -28,7 +28,7 @@ jobs:
       - name: 3. Gradle 권한 부여 및 빌드
         env:
           GITHUB_USERNAME: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MINMINTOKEN }}
         run: |
           chmod +x gradlew
           ./gradlew clean bootJar -x test
@@ -48,7 +48,7 @@ jobs:
 
       - name: 6. 백엔드 EC2 원격 자동 배포
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST || '15.164.172.146' }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
           APP_DIR: apps/${{ env.SERVICE_NAME }}
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
@@ -56,15 +56,8 @@ jobs:
           DB_HOST: ${{ secrets.DB_HOST }}
           SPRING_DATASOURCE_USERNAME: ${{ secrets.SPRING_DATASOURCE_USERNAME }}
           SPRING_DATASOURCE_PASSWORD: ${{ secrets.SPRING_DATASOURCE_PASSWORD }}
-          SPRING_DATA_REDIS_HOST: ${{ secrets.SPRING_DATA_REDIS_HOST }}
-          SPRING_DATA_REDIS_PORT: ${{ secrets.SPRING_DATA_REDIS_PORT }}
-          SPRING_DATA_REDIS_PASSWORD: ${{ secrets.SPRING_DATA_REDIS_PASSWORD }}
-          SPRING_DATA_MONGODB_URI: ${{ secrets.SPRING_DATA_MONGODB_URI }}
-          SPRING_KAFKA_BOOTSTRAP_SERVERS: ${{ secrets.SPRING_KAFKA_BOOTSTRAP_SERVERS }}
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${{ secrets.EUREKA_CLIENT_SERVICEURL_DEFAULTZONE }}
           BACKEND_EC2_PRIVATE_IP: ${{ secrets.BACKEND_EC2_PRIVATE_IP }}
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
-          AWS_S3_REGION: ${{ secrets.AWS_S3_REGION }}
         run: |
           set -e
           mkdir -p ~/.ssh
@@ -79,15 +72,8 @@ jobs:
           DB_HOST=$DB_HOST
           SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME
           SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD
-          SPRING_DATA_REDIS_HOST=$SPRING_DATA_REDIS_HOST
-          SPRING_DATA_REDIS_PORT=$SPRING_DATA_REDIS_PORT
-          SPRING_DATA_REDIS_PASSWORD=$SPRING_DATA_REDIS_PASSWORD
-          SPRING_DATA_MONGODB_URI=$SPRING_DATA_MONGODB_URI
-          SPRING_KAFKA_BOOTSTRAP_SERVERS=$SPRING_KAFKA_BOOTSTRAP_SERVERS
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
           BACKEND_EC2_PRIVATE_IP=$BACKEND_EC2_PRIVATE_IP
-          AWS_S3_BUCKET=$AWS_S3_BUCKET
-          AWS_S3_REGION=$AWS_S3_REGION
           EOF
           ssh $SSH_OPTS ubuntu@"$EC2_HOST" "
             set -e
